@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>조합 검색 사이트</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 50px auto; color: #333; }
+        h1 { text-align: center; }
+        form { display: flex; gap: 10px; margin-bottom: 20px; }
+        input[type="text"] { flex-grow: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+        button { padding: 10px 20px; border: none; background-color: #228cfd; color: white; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #0056b3; }
+        #results { padding: 20px; border: 1px solid #eee; border-radius: 4px; min-height: 60px; background-color: #f9f9f9; line-height: 1.6; }
+        #results p { margin: 8px 0; }
+    </style>
+</head>
+<body>
+    <h1>항구명 검색</h1>
+
+    <form id="search-form">
+        <input type="text" id="query" name="query" placeholder="검색어를 입력하세요..." required>
+        <button type="submit">검색</button>
+    </form>
+
+    <div id="results">
+        <p>조합식이 여기에 표시됩니다.</p>
+    </div>
+
+    <script>
+        // 'search-form' 폼이 제출될 때(검색 버튼 클릭 시) 아래 함수를 실행
+        document.getElementById('search-form').addEventListener('submit', function(event) {
+            // 1. 폼의 기본 동작(페이지 새로고침)을 막습니다.
+            event.preventDefault();
+
+            // 2. 검색창의 값을 가져옵니다.
+            const query = document.getElementById('query').value;
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p>검색 중...</p>';
+
+            // 3. 백엔드(/api/search)에 검색어를 JSON 형태로 보내고 응답을 기다립니다.
+            fetch('/api/search', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ query: query })
+            })
+            .then(response => response.json()) // 받은 응답을 JSON 객체로 변환
+            .then(data => {
+                // 4. 받은 데이터를 가지고 결과 영역의 HTML을 새로 만듭니다.
+                if (data.error) {
+                    // 오류가 있을 경우: 오류 메시지에서 콜론을 찾아 2줄로 표시
+                    const formattedError = data.error.replace(/:|：/, '<br>');
+                    resultsDiv.innerHTML = `<p style="color: red;">${formattedError}</p>`;
+                } else {
+                    // 성공했을 경우: 결과를 2줄로 표시
+                    let html = '<ul>';
+                    html += `<li><strong>쉬움:</strong> ${data['쉬움']}</li>`;
+                    html += `<li><strong>보통:</strong> ${data['보통']}</li>`;
+                    html += `<li><strong>어려움:</strong> ${data['어려움']}</li>`;
+                    html += '</ul>';
+                    resultsDiv.innerHTML = html;
+                }
+            })
+            .catch(error => {
+                // 네트워크 등 예상치 못한 오류 발생 시
+                resultsDiv.innerHTML = '<p style="color: red;">요청 중 오류가 발생했습니다.</p>';
+                console.error('Error:', error);
+            });
+        });
+    </script>
+</body>
+</html>
